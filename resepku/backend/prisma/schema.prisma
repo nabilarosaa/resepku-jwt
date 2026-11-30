@@ -1,0 +1,33 @@
+// Skema database ResepKu (PostgreSQL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Satu baris di tabel = satu resep
+model Resep {
+  id         Int      @id @default(autoincrement())
+  judul      String
+  kategori   String // sarapan | makan_siang | pasta | dessert | minuman
+  waktu      Int // menit
+  porsi      Int
+  deskripsi  String
+  bahan      String // satu bahan per baris
+  langkah    String // satu langkah per baris
+  foto       String? // boleh kosong (alamat gambar)
+  favorit    Boolean  @default(false)
+  dibuatPada DateTime @default(now())
+}
+
+// Tabel pengguna untuk login. Kolom password berisi HASH bcrypt, bukan password asli.
+model User {
+  id         Int      @id @default(autoincrement())
+  email      String   @unique
+  password   String
+  dibuatPada DateTime @default(now())
+}

@@ -1,0 +1,134 @@
+### Dipakai dengan ekstensi "REST Client" di VS Code (klik "Send Request" di atas tiap request).
+### Jalankan urut dari atas. Pastikan PostgreSQL menyala dan backend sudah jalan: npm run start:dev
+
+@baseUrl = http://localhost:3000
+
+### A1. POST /auth/register - daftar akun (201 Created)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{ "email": "user@mail.com", "password": "rahasia123" }
+
+### A2. POST /auth/login - login, response berisi accessToken (200 OK)
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "user@mail.com", "password": "rahasia123" }
+
+### Token otomatis dipakai oleh semua request di bawah
+@token = {{login.response.body.accessToken}}
+
+### A3. GET /resep TANPA token (401 Unauthorized)
+GET {{baseUrl}}/resep
+
+### A4. Login salah berulang kali -> percobaan ke-6 mendapat 429 Too Many Requests
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "user@mail.com", "password": "salah" }
+
+### 1. POST /resep - tambah resep (201 Created)
+POST {{baseUrl}}/resep
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "judul": "Nasi Goreng Kampung",
+  "kategori": "sarapan",
+  "waktu": 20,
+  "porsi": 2,
+  "deskripsi": "Nasi goreng sederhana dengan bumbu bawang dan telur.",
+  "bahan": "2 piring nasi putih\n2 butir telur\n3 siung bawang putih",
+  "langkah": "Tumis bawang putih\nMasukkan telur lalu nasi\nTambahkan kecap dan aduk rata"
+}
+
+### 2. POST /resep - tambah resep kedua (201 Created)
+POST {{baseUrl}}/resep
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "judul": "Es Teh Lemon",
+  "kategori": "minuman",
+  "waktu": 10,
+  "porsi": 4,
+  "deskripsi": "Teh dingin segar dengan perasan lemon.",
+  "bahan": "4 kantong teh\n2 buah lemon\nGula dan es batu",
+  "langkah": "Seduh teh lalu dinginkan\nTambahkan perasan lemon dan gula"
+}
+
+### 3. GET /resep - lihat semua resep (200 OK)
+GET {{baseUrl}}/resep
+Authorization: Bearer {{token}}
+
+### 4. GET /resep/1 - lihat satu resep (200 OK)
+GET {{baseUrl}}/resep/1
+Authorization: Bearer {{token}}
+
+### 5. PATCH /resep/1 - ubah sebagian data (200 OK)
+PATCH {{baseUrl}}/resep/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "waktu": 25,
+  "favorit": true
+}
+
+### 6. DELETE /resep/2 - hapus resep (200 OK)
+DELETE {{baseUrl}}/resep/2
+Authorization: Bearer {{token}}
+
+### 6b. GET /resep/statistik - jumlah resep (count dan groupBy dari Prisma) (200 OK)
+GET {{baseUrl}}/resep/statistik
+Authorization: Bearer {{token}}
+
+### ---------- Skenario error ----------
+
+### 7. GET /resep/999 - id tidak ada (404 Not Found / NotFoundException)
+GET {{baseUrl}}/resep/999
+Authorization: Bearer {{token}}
+
+### 8. POST /resep - judul sama dengan resep yang sudah ada (409 Conflict / ConflictException)
+POST {{baseUrl}}/resep
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "judul": "Nasi Goreng Kampung",
+  "kategori": "sarapan",
+  "waktu": 20,
+  "porsi": 2,
+  "deskripsi": "Judul ini sudah dipakai.",
+  "bahan": "nasi",
+  "langkah": "goreng"
+}
+
+### 9. POST /resep - data tidak valid (400 Bad Request / ValidationPipe)
+POST {{baseUrl}}/resep
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "judul": "Ab",
+  "kategori": "sup",
+  "waktu": 0,
+  "porsi": "dua",
+  "deskripsi": "",
+  "bahan": "x",
+  "langkah": "y"
+}
+
+### 10. PATCH /resep/999 - ubah resep yang tidak ada (404 Not Found)
+PATCH {{baseUrl}}/resep/999
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "waktu": 30
+}
+
+### 11. DELETE /resep/999 - hapus resep yang tidak ada (404 Not Found)
+DELETE {{baseUrl}}/resep/999
+Authorization: Bearer {{token}}
